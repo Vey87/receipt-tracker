@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Receipt → Spreadsheet</title>
+  <meta name="description" content="Upload a photo of a receipt, get an expense row. Filter, edit, export to CSV.">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Receipt <span class="arrow">→</span> Spreadsheet</h1>
+    <p class="tagline">Upload a photo of a receipt. OCR pulls the vendor, date, and total into a table you can edit, filter, and export as CSV.</p>
+    <p class="privacy">Your table is private to this browser. Images are read in memory and never stored; rows are deleted after 14 days.
+      Built by <a href="https://tonyvt.com" rel="author">Tony Greenwood</a> — <a href="https://github.com/Vey87/receipt-tracker">source on GitHub</a>.</p>
+  </header>
+
+  <main>
+    <label id="dropzone" for="file-input">
+      <input type="file" id="file-input" accept="image/*" hidden>
+      <div id="drop-idle">
+        <strong>Drop a receipt photo here</strong> or click to choose one
+        <small>JPG / PNG / HEIC-exported images, up to 8 MB</small>
+      </div>
+      <div id="drop-busy" hidden>Reading your receipt…</div>
+    </label>
+    <p id="message" role="status" hidden></p>
+
+    <section id="table-section" hidden>
+      <div class="toolbar">
+        <input type="search" id="filter-vendor" placeholder="Filter by vendor…">
+        <label>From <input type="date" id="filter-from"></label>
+        <label>To <input type="date" id="filter-to"></label>
+        <button id="export-btn" class="primary">Export CSV</button>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th>Date</th><th>Vendor</th><th class="num">Total</th><th class="actions"></th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+        <tfoot>
+          <tr><td id="row-count"></td><td></td><td class="num" id="sum"></td><td></td></tr>
+        </tfoot>
+      </table>
+    </section>
+
+    <p id="empty-state">No receipts yet — upload one to start your expense table.</p>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
