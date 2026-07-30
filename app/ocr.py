@@ -23,6 +23,10 @@ from datetime import datetime
 import pytesseract
 from PIL import Image, ImageFilter, ImageOps
 
+# Decompression-bomb guard: a small PNG can decode to a gigantic bitmap.
+# 40 MP is far beyond any real receipt photo; PIL raises past this.
+Image.MAX_IMAGE_PIXELS = 40_000_000
+
 # ---------------------------------------------------------------- categories
 
 CATEGORIES = ["Groceries", "Dining", "Fuel", "Pharmacy", "Hardware", "Retail", "Other"]

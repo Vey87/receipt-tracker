@@ -37,10 +37,12 @@ function showMessage(text, kind) {
 
 const money = (v) => (v == null ? "—" : `$${v.toFixed(2)}`);
 
+// Escapes quotes too, so it's safe inside attribute values (value="...")
+// as well as element text — OCR output is untrusted input like any other.
 function escapeHtml(text) {
-  const div = document.createElement("div");
-  div.textContent = text ?? "";
-  return div.innerHTML;
+  return String(text ?? "")
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 }
 
 async function api(path, options) {

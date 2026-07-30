@@ -19,7 +19,7 @@ from pathlib import Path
 from fastapi import FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from PIL import UnidentifiedImageError
+from PIL import Image, UnidentifiedImageError
 
 from . import db, ocr
 
@@ -91,6 +91,8 @@ def upload_receipt(request: Request, response: Response, file: UploadFile = File
         fields = ocr.extract_fields(data)
     except UnidentifiedImageError:
         raise HTTPException(415, "That file isn't a readable image.")
+    except Image.DecompressionBombError:
+        raise HTTPException(413, "Image dimensions too large.")
 
     db.purge_old()
     row = db.insert(sid, fields["vendor"], fields["date"], fields["total"],
@@ -145,9 +147,14 @@ def export_csv(request: Request, response: Response,
 
     buf = io.StringIO()
     writer = csv.writer(buf)
+    def defuse(cell: str) -> str:
+        # spreadsheet formula injection: a vendor named "=HYPERLINK(...)"
+        # must open as text, not execute — prefix the trigger characters
+        return "'" + cell if cell[:1] in ("=", "+", "-", "@", "\t") else cell
+
     writer.writerow(["date", "vendor", "category", "total"])
     for r in rows:
-        writer.writerow([r["date"], r["vendor"], r["category"],
+        writer.writerow([r["date"], defuse(r["vendor"]), r["category"],
                          f'{r["total"]:.2f}' if r["total"] is not None else ""])
     buf.seek(0)
     return StreamingResponse(
