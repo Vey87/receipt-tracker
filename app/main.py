@@ -59,7 +59,7 @@ def _session_id(request: Request, response: Response) -> str:
     return sid
 
 
-def _validate_row(vendor: str, date: str, total) -> tuple[str, str, float | None]:
+def _validate_row(vendor: str, date: str, total, category: str) -> tuple[str, str, float | None, str]:
     vendor = (vendor or "").strip()[:80]
     date = (date or "").strip()
     if date and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
@@ -71,7 +71,9 @@ def _validate_row(vendor: str, date: str, total) -> tuple[str, str, float | None
             raise HTTPException(422, "Total must be a number.")
         if not (0 <= total < 1_000_000):
             raise HTTPException(422, "Total out of range.")
-    return vendor, date, total
+    if category not in ocr.CATEGORIES:
+        raise HTTPException(422, "Unknown category.")
+    return vendor, date, total, category
 
 
 @app.post("/api/receipts")
@@ -91,7 +93,8 @@ def upload_receipt(request: Request, response: Response, file: UploadFile = File
         raise HTTPException(415, "That file isn't a readable image.")
 
     db.purge_old()
-    row = db.insert(sid, fields["vendor"], fields["date"], fields["total"], fields["raw_text"])
+    row = db.insert(sid, fields["vendor"], fields["date"], fields["total"],
+                    fields["category"], fields["raw_text"])
     return row
 
 
@@ -105,13 +108,25 @@ def list_receipts(request: Request, response: Response,
 @app.patch("/api/receipts/{row_id}")
 def edit_receipt(row_id: int, payload: dict, request: Request, response: Response):
     sid = _session_id(request, response)
-    vendor, date, total = _validate_row(
-        payload.get("vendor", ""), payload.get("date", ""), payload.get("total")
+    vendor, date, total, category = _validate_row(
+        payload.get("vendor", ""), payload.get("date", ""),
+        payload.get("total"), payload.get("category", "Other"),
     )
-    row = db.update(sid, row_id, vendor, date, total)
+    row = db.update(sid, row_id, vendor, date, total, category)
     if row is None:
         raise HTTPException(404, "Receipt not found.")
     return row
+
+
+@app.get("/api/summary")
+def get_summary(request: Request, response: Response):
+    sid = _session_id(request, response)
+    return db.summary(sid)
+
+
+@app.get("/api/categories")
+def get_categories():
+    return ocr.CATEGORIES
 
 
 @app.delete("/api/receipts/{row_id}")
@@ -130,9 +145,10 @@ def export_csv(request: Request, response: Response,
 
     buf = io.StringIO()
     writer = csv.writer(buf)
-    writer.writerow(["date", "vendor", "total"])
+    writer.writerow(["date", "vendor", "category", "total"])
     for r in rows:
-        writer.writerow([r["date"], r["vendor"], f'{r["total"]:.2f}' if r["total"] is not None else ""])
+        writer.writerow([r["date"], r["vendor"], r["category"],
+                         f'{r["total"]:.2f}' if r["total"] is not None else ""])
     buf.seek(0)
     return StreamingResponse(
         buf, media_type="text/csv",

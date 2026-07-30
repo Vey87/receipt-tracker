@@ -1,8 +1,9 @@
 # Receipt → Spreadsheet
 
 Upload a photo of a receipt; get an expense row. The app OCRs the image,
-extracts the **vendor, date, and total**, and logs it to a running expense
-table you can edit inline, filter by vendor/date, and export to CSV.
+extracts the **vendor, date, total, and category**, and logs it to a running
+expense table you can edit inline, filter by vendor/date, and export to CSV —
+with a dashboard showing spending by month and by category.
 
 **Live demo:** https://receipts.tonyvt.com — no signup, try it with any
 receipt photo. It runs on my own infrastructure (Proxmox → nginx → this app).
@@ -16,16 +17,24 @@ photo upload ──► PIL preprocessing ──► Tesseract OCR ──► field
 ```
 
 - **OCR is fully local** (Tesseract) — no cloud APIs, no per-call cost, and
-  nothing leaves the server.
+  nothing leaves the server. Two preprocessed variants (autocontrast and a
+  hard black/white threshold) are OCR'd and the better read is kept, because
+  real receipt photos have shadows and thermal fade.
 - **Field parsing is honest heuristics**, not magic:
   - *Total*: money-shaped numbers are scored — amounts on a `TOTAL`/`AMOUNT DUE`
     line win over bare numbers; `SUBTOTAL`/`TAX` lines are excluded; the largest
     amount is the fallback.
   - *Date*: the formats receipts actually use (`07/28/2026`, `2026-07-28`,
     `Jul 28, 2026`, …) tried in order, normalized to ISO.
-  - *Vendor*: first line that looks like a store name rather than boilerplate.
+  - *Vendor*: the top lines are fuzzy-matched against ~60 known chains, so a
+    thermal print that reads as `almart` or `HANNAF0RD` still logs as Walmart
+    or Hannaford (substring + `difflib` matching); otherwise the first line
+    that looks like a store name is used. Known chains also set the category.
 - **When OCR gets it wrong** (it will, on crumpled thermal paper), every field
-  is editable inline — the tool is useful even at 80% accuracy.
+  is editable inline — including the category — and each row can be expanded
+  to show the raw OCR text so you can see exactly what the parser saw.
+- **The dashboard is hand-rolled SVG** — stat tiles plus month and category
+  bar charts, direct-labeled, with hover tooltips. No chart library.
 
 ## Privacy by design
 

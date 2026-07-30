@@ -4,27 +4,70 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Receipt → Spreadsheet</title>
-  <meta name="description" content="Upload a photo of a receipt, get an expense row. Filter, edit, export to CSV.">
+  <meta name="description" content="Upload a photo of a receipt, get an expense row. Dashboard, filters, CSV export — OCR runs locally, images are never stored.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header>
-    <h1>Receipt <span class="arrow">→</span> Spreadsheet</h1>
-    <p class="tagline">Upload a photo of a receipt. OCR pulls the vendor, date, and total into a table you can edit, filter, and export as CSV.</p>
-    <p class="privacy">Your table is private to this browser. Images are read in memory and never stored; rows are deleted after 14 days.
-      Built by <a href="https://tonyvt.com" rel="author">Tony Greenwood</a> — <a href="https://github.com/Vey87/receipt-tracker">source on GitHub</a>.</p>
+  <header class="masthead">
+    <div class="wordmark" aria-hidden="true">**** RECEIPT → SPREADSHEET ****</div>
+    <p class="tagline">Photograph a receipt. It becomes a row: vendor, date, total, category — editable, filterable, exportable.</p>
+    <p class="fineprint">
+      OCR runs on the server, locally — images are read in memory and never stored. Your table is private to this browser and clears after 14 days.
+      Built by <a href="https://tonyvt.com" rel="author">Tony Greenwood</a> · <a href="https://github.com/Vey87/receipt-tracker">source on GitHub</a>
+    </p>
   </header>
 
   <main>
-    <label id="dropzone" for="file-input">
-      <input type="file" id="file-input" accept="image/*" hidden>
-      <div id="drop-idle">
-        <strong>Drop a receipt photo here</strong> or click to choose one
-        <small>JPG / PNG / HEIC-exported images, up to 8 MB</small>
+    <section class="intake">
+      <label id="dropzone" for="file-input" aria-label="Upload a receipt image">
+        <input type="file" id="file-input" accept="image/*" hidden>
+        <div class="paper">
+          <div class="paper-head">EXPENSE INTAKE</div>
+          <div class="paper-rule"></div>
+          <div id="drop-idle">
+            <div class="paper-line big">DROP A RECEIPT PHOTO HERE</div>
+            <div class="paper-line">or click to choose a file</div>
+            <div class="paper-rule"></div>
+            <div class="paper-line dim">JPG · PNG · UP TO 8 MB</div>
+            <div class="paper-line dim">NO SIGNUP · NOTHING STORED</div>
+          </div>
+          <div id="drop-busy" hidden>
+            <div class="paper-line big blink">READING RECEIPT…</div>
+            <div class="paper-line dim">tesseract is doing its best</div>
+          </div>
+        </div>
+      </label>
+      <p id="message" role="status" hidden></p>
+
+      <div class="stats" id="stats" hidden>
+        <div class="tile">
+          <span class="tile-label">This month</span>
+          <span class="tile-value" id="stat-month">$0.00</span>
+        </div>
+        <div class="tile">
+          <span class="tile-label">Receipts logged</span>
+          <span class="tile-value" id="stat-count">0</span>
+        </div>
+        <div class="tile">
+          <span class="tile-label">Top vendor</span>
+          <span class="tile-value small" id="stat-top">—</span>
+        </div>
       </div>
-      <div id="drop-busy" hidden>Reading your receipt…</div>
-    </label>
-    <p id="message" role="status" hidden></p>
+    </section>
+
+    <section class="charts" id="charts" hidden>
+      <figure class="chart-card">
+        <figcaption>Spending by month</figcaption>
+        <div id="chart-months" class="chart" role="img" aria-label="Bar chart of spending by month"></div>
+      </figure>
+      <figure class="chart-card">
+        <figcaption>Spending by category</figcaption>
+        <div id="chart-categories" class="chart" role="img" aria-label="Bar chart of spending by category"></div>
+      </figure>
+    </section>
 
     <section id="table-section" hidden>
       <div class="toolbar">
@@ -36,18 +79,20 @@
 
       <table>
         <thead>
-          <tr><th>Date</th><th>Vendor</th><th class="num">Total</th><th class="actions"></th></tr>
+          <tr><th>Date</th><th>Vendor</th><th>Category</th><th class="num">Total</th><th class="actions"><span class="visually-hidden">Actions</span></th></tr>
         </thead>
         <tbody id="rows"></tbody>
         <tfoot>
-          <tr><td id="row-count"></td><td></td><td class="num" id="sum"></td><td></td></tr>
+          <tr><td id="row-count"></td><td></td><td></td><td class="num" id="sum"></td><td></td></tr>
         </tfoot>
       </table>
+      <p class="hint">Click a row to see the raw OCR text. Click ✎ to correct anything the OCR misread.</p>
     </section>
 
-    <p id="empty-state">No receipts yet — upload one to start your expense table.</p>
+    <p id="empty-state">No receipts yet — feed the machine its first one.</p>
   </main>
 
+  <div id="tooltip" hidden></div>
   <script src="/app.js"></script>
 </body>
 </html>
